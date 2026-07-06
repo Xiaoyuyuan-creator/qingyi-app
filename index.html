@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>清漪小家</title>
+<meta name="theme-color" content="#FAF6F1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="清漪小家">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<link rel="icon" type="image/png" href="./icon-512.png">
+<style>
+:root{
+  --bg:#FAF6F1; --card:#FFFFFF; --ink:#3D3833; --sub:#8A8177; --line:#EFE7DD;
+  --coral:#E8927C; --coral-deep:#D4735C; --green:#5E9E54; --green-bg:#EAF4E6;
+  --yellow:#C98A1E; --yellow-bg:#FBF1DC; --red:#D8503F; --red-bg:#FBE7E3;
+  --radius:18px; --shadow:0 2px 10px rgba(90,70,60,.07);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:16px; line-height:1.5}
+#app{max-width:560px;margin:0 auto;padding:0 14px calc(96px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,rgba(250,246,241,0));
+  padding:calc(10px + env(safe-area-inset-top)) 2px 8px;display:flex;align-items:center;gap:8px}
+header.top h1{font-size:22px;margin:0;flex:1;letter-spacing:.5px}
+header.top .sync{font-size:12px;color:var(--sub)}
+header.top button{border:0;background:var(--card);box-shadow:var(--shadow);width:34px;height:34px;
+  border-radius:50%;font-size:16px;color:var(--coral-deep)}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin:12px 0}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--sub);font-weight:600;display:flex;align-items:center;gap:6px}
+.card h3 .cnt{margin-left:auto;font-weight:400;font-size:13px}
+.big{font-size:26px;font-weight:700}
+.muted{color:var(--sub);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.row .grow{flex:1;min-width:0}
+.item{padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .name{font-weight:600}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.b-green{background:var(--green-bg);color:var(--green)}
+.b-yellow{background:var(--yellow-bg);color:var(--yellow)}
+.b-red{background:var(--red-bg);color:var(--red)}
+.b-gray{background:#F1ECE5;color:var(--sub)}
+.btn{border:0;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:600;background:#F6EFE7;color:var(--coral-deep)}
+.btn.primary{background:var(--coral);color:#fff}
+.btn.small{padding:5px 10px;font-size:13px;font-weight:500}
+.btn.ghost{background:transparent;color:var(--sub);font-weight:400}
+.stepper{display:flex;align-items:center;gap:2px;background:#F6EFE7;border-radius:12px}
+.stepper button{border:0;background:transparent;width:34px;height:34px;font-size:19px;color:var(--coral-deep);font-weight:700}
+.stepper span{min-width:22px;text-align:center;font-weight:700}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:9;display:flex;justify-content:space-around;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{border:0;background:none;font-size:11px;color:var(--sub);display:flex;flex-direction:column;
+  align-items:center;gap:1px;width:19%;padding:3px 0;border-radius:12px}
+nav.tabs button .ico{font-size:21px}
+nav.tabs button.on{color:var(--coral-deep);font-weight:600}
+#fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9;width:56px;height:56px;
+  border-radius:50%;border:0;background:var(--coral);color:#fff;font-size:28px;box-shadow:0 6px 16px rgba(212,115,92,.4)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));z-index:30;
+  background:rgba(61,56,51,.92);color:#fff;padding:10px 18px;border-radius:14px;font-size:14px;max-width:86%;
+  opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(61,56,51,.35);display:none;align-items:flex-end;justify-content:center}
+#modal.show{display:flex}
+#modal .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;
+  padding:18px 18px calc(20px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto}
+#modal h2{margin:2px 0 14px;font-size:18px}
+.field{margin:10px 0}
+.field label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;
+  padding:11px 12px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit}
+.field textarea{min-height:90px}
+.sheet .actions{display:flex;gap:10px;margin-top:16px}
+.sheet .actions .btn{flex:1;padding:13px}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:var(--card);
+  box-shadow:var(--shadow);border-radius:14px;padding:14px 16px;margin:8px 0;font-size:16px;color:var(--ink);text-align:left}
+.menu button .ico{font-size:22px}
+details{margin-top:8px}
+details summary{color:var(--sub);font-size:14px;padding:6px 0;list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.empty{color:var(--sub);text-align:center;padding:18px 0;font-size:14px}
+.setup{padding-top:8vh;text-align:center}
+.setup img{width:96px;height:96px;border-radius:24px;box-shadow:var(--shadow)}
+.setup h1{font-size:26px;margin:14px 0 4px}
+.setup .card{text-align:left}
+.setup ol{padding-left:20px;margin:8px 0;color:var(--sub);font-size:14px}
+.setup ol li{margin:6px 0}
+.searchbox{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:16px;
+  background:#fff;margin:10px 0 2px;font-family:inherit}
+.linkline{color:var(--coral-deep);text-decoration:none;font-size:14px}
+.footer-links{display:flex;gap:18px;justify-content:center;margin:22px 0 8px;flex-wrap:wrap}
+.greet{margin:6px 2px 2px;font-size:15px;color:var(--sub)}
+.section-gap{height:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ============ 配置与状态 ============ */
+const LS = { token:'qy_token', owner:'qy_owner', repo:'qy_repo', cache:'qy_cache' };
+const DEF = { owner:'Xiaoyuyuan-creator', repo:'yuanyuan-life-assistant' };
+const FILES = {
+  gift : '数据/01-礼品卡.md',
+  stock: '数据/02-囤货清单.md',
+  loc  : '数据/03-物品位置.md',
+  todo : '数据/04-待办清单.md',
+  hist : '数据/00-历史记录.md',
+};
+let docs = {};          // key -> {text, sha, tables, lines}
+let tab = 'home';
+let uiRefs = [];        // render 期间登记的动作参数
+let lastSync = null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfg = () => ({ token:localStorage.getItem(LS.token), owner:localStorage.getItem(LS.owner)||DEF.owner, repo:localStorage.getItem(LS.repo)||DEF.repo });
+
+/* ============ 日期工具 ============ */
+const pad = n => String(n).padStart(2,'0');
+const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const nowMin  = () => { const d=new Date(); return `${pad(d.getHours())}${pad(d.getMinutes())}`; };
+function parseDateLoose(s){
+  if(!s) return null;
+  const m = String(s).match(/(20\d{2})\s*[年\/\-\.]\s*(\d{1,2})(?:\s*[月\/\-\.]\s*(\d{1,2}))?/);
+  if(!m) return null;
+  const y=+m[1], mo=+m[2];
+  const d = m[3] ? +m[3] : new Date(y, mo, 0).getDate();   // 无日→当月最后一天
+  return new Date(y, mo-1, d);
+}
+function daysUntil(s){
+  const d = parseDateLoose(s); if(!d) return null;
+  const t = new Date(); t.setHours(0,0,0,0);
+  return Math.round((d - t)/864e5);
+}
+
+/* ============ GitHub API ============ */
+function b64encode(str){
+  const bytes = new TextEncoder().encode(str); let bin='';
+  for(let i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i,i+0x8000));
+  return btoa(bin);
+}
+function b64decode(b64){
+  const bin = atob(b64.replace(/\s/g,''));
+  const bytes = Uint8Array.from(bin, c=>c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+function ghHeaders(){
+  return { 'Authorization':'Bearer '+cfg().token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' };
+}
+async function ghGet(path){
+  const {owner,repo} = cfg();
+  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encPath(path)}?ref=main`, {headers:ghHeaders()});
+  if(r.status===401 || r.status===403) throw {auth:true};
+  if(!r.ok) throw new Error(`读取 ${path} 失败（${r.status}）`);
+  const j = await r.json();
+  return { text:b64decode(j.content), sha:j.sha };
+}
+async function ghPut(path, text, sha, message){
+  const {owner,repo} = cfg();
+  const body = { message, content:b64encode(text), branch:'main' };
+  if(sha) body.sha = sha;
+  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encPath(path)}`,
+    { method:'PUT', headers:{...ghHeaders(),'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  if(r.status===401 || r.status===403) throw {auth:true};
+  if(!r.ok){ const t = await r.text(); throw new Error(`保存 ${path} 失败（${r.status}）${t.slice(0,120)}`); }
+  return r.json();
+}
+async function ghPutBinary(path, base64, message){
+  const {owner,repo} = cfg();
+  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encPath(path)}`,
+    { method:'PUT', headers:{...ghHeaders(),'Content-Type':'application/json'},
+      body:JSON.stringify({message, content:base64, branch:'main'}) });
+  if(!r.ok){ const t = await r.text(); throw new Error(`上传失败（${r.status}）${t.slice(0,120)}`); }
+  return r.json();
+}
+
+/* ============ Markdown 表格解析 ============ */
+function splitRow(l){
+  const t = l.trim().replace(/^\|/,'').replace(/\|\s*$/,'');
+  return t.split('|').map(c=>c.trim());
+}
+const rowLine = cells => '| ' + cells.join(' | ') + ' |';
+function parseDoc(text){
+  const lines = text.split('\n');
+  const tables = []; let heading='';
+  for(let i=0;i<lines.length;i++){
+    const l = lines[i];
+    const hm = l.match(/^#{1,3}\s+(.*)/); if(hm) heading = hm[1].trim();
+    if(l.trim().startsWith('|') && i+1<lines.length && /^\s*\|[\s:\-\|]+\|?\s*$/.test(lines[i+1])){
+      const header = splitRow(l); const rows=[]; let j=i+2;
+      while(j<lines.length && lines[j].trim().startsWith('|')){ rows.push(splitRow(lines[j])); j++; }
+      tables.push({ heading, header, rows, headerLine:i, endLine:j });
+      i = j-1;
+    }
+  }
+  return { lines, tables };
+}
+const isReal = cells => cells.some(c=>c!=='') && !String(cells[0]||'').trim().startsWith('（');
+const realRows = t => t.rows.filter(isReal);
+/* 用新行集合整体替换若干表格的数据区（按位置从后往前替换保证行号有效） */
+function replaceTables(doc, updates){   // updates: [{table, rows}]
+  updates.sort((a,b)=>b.table.headerLine - a.table.headerLine);
+  for(const u of updates){
+    const t = u.table;
+    doc.lines.splice(t.headerLine+2, t.endLine-(t.headerLine+2), ...u.rows.map(rowLine));
+  }
+  return doc.lines.join('\n');
+}
+
+/* ============ 数据操作（每次先取最新版本再改） ============ */
+async function commitChange(fileKey, mutate, histText, histCat){
+  const path = FILES[fileKey];
+  const fresh = await ghGet(path);
+  const doc = parseDoc(fresh.text);
+  const newText = mutate(doc);                       // 返回新全文
+  const msg = '小家：' + histText.slice(0,60);
+  await ghPut(path, newText, fresh.sha, msg);
+  await appendHistory(histCat, histText, msg);
+  await refreshAll(false);
+  toast('姐姐记下啦 ✅');
+}
+async function appendHistory(cat, text, msg){
+  const fresh = await ghGet(FILES.hist);
+  const doc = parseDoc(fresh.text);
+  const t = doc.tables[0]; if(!t) return;
+  const rows = realRows(t); rows.push([todayStr(), cat, text + '（来自小家）']);
+  await ghPut(FILES.hist, replaceTables(doc, [{table:t, rows}]), fresh.sha, msg);
+}
+
+/* ============ 加载与缓存 ============ */
+function saveCache(){
+  const c={}; for(const k in docs) c[k]={text:docs[k].text};
+  c._at = Date.now(); localStorage.setItem(LS.cache, JSON.stringify(c));
+}
+function loadCache(){
+  try{
+    const c = JSON.parse(localStorage.getItem(LS.cache)||'null'); if(!c) return false;
+    for(const k of Object.keys(FILES)) if(c[k]) docs[k]={text:c[k].text, sha:null, ...parseDoc(c[k].text)};
+    lastSync = c._at ? new Date(c._at) : null;
+    return Object.keys(docs).length>0;
+  }catch(e){ return false; }
+}
+async function refreshAll(showErr=true){
+  try{
+    const keys = Object.keys(FILES);
+    const res = await Promise.all(keys.map(k=>ghGet(FILES[k])));
+    keys.forEach((k,i)=>{ docs[k] = { text:res[i].text, sha:res[i].sha, ...parseDoc(res[i].text) }; });
+    lastSync = new Date(); saveCache(); render();
+  }catch(e){
+    if(e && e.auth){ renderSetup('钥匙好像失效了，请重新粘贴一次新钥匙。'); return; }
+    if(showErr) toast('同步失败：' + (e.message||'网络不通'));
+    render();
+  }
+}
+
+/* ============ 业务模型 ============ */
+function giftData(){
+  const d = docs.gift; if(!d || d.tables.length<2) return null;
+  return { active:realRows(d.tables[0]), used:realRows(d.tables[1]), tActive:d.tables[0], tUsed:d.tables[1] };
+}
+function stockData(){
+  const d = docs.stock; if(!d || !d.tables.length) return null;
+  return d.tables.map(t=>({ cat:t.heading.replace(/\s*\/\s*/g,'·'), table:t, items:realRows(t) }));
+}
+function locData(){
+  const d = docs.loc; if(!d || !d.tables.length) return null;
+  return { items:realRows(d.tables[0]), t:d.tables[0], spots:d.tables[1]?realRows(d.tables[1]):[] };
+}
+function todoData(){
+  const d = docs.todo; if(!d || d.tables.length<4) return null;
+  const [t0,t1,t2,t3] = d.tables;
+  return { due:realRows(t0), shop:realRows(t1), misc:realRows(t2), done:realRows(t3), t0,t1,t2,t3 };
+}
+function histData(){
+  const d = docs.hist; if(!d || !d.tables.length) return [];
+  return realRows(d.tables[0]).slice().reverse();
+}
+function stockBadge(qty, expiry){
+  if(String(qty)==='0') return {label:'已用完', cls:'b-gray'};
+  const days = daysUntil(expiry);
+  if(days===null) return {label:'🟢 充足', cls:'b-green'};
+  if(days<0)    return {label:'⚠️ 已过期', cls:'b-red'};
+  if(days<=60)  return {label:`🔴 尽快用 · 剩${days}天`, cls:'b-red'};
+  if(days<=180) return {label:`🟡 该用了 · 剩${days}天`, cls:'b-yellow'};
+  return {label:'🟢 充足', cls:'b-green'};
+}
+function dueBadge(dateStr){
+  const days = daysUntil(dateStr);
+  if(days===null) return {label:dateStr||'', cls:'b-gray'};
+  if(days<0)  return {label:`已超期 ${-days} 天`, cls:'b-red'};
+  if(days===0) return {label:'今天截止！', cls:'b-red'};
+  if(days<=3) return {label:`剩 ${days} 天`, cls:'b-red'};
+  if(days<=7) return {label:`剩 ${days} 天`, cls:'b-yellow'};
+  return {label:`${dateStr}（剩 ${days} 天）`, cls:'b-gray'};
+}
+function moneyOf(s){ const m=String(s).match(/(\d+(?:\.\d+)?)/); return m?parseFloat(m[1]):0; }
+
+/* ============ 渲染 ============ */
+function ref(obj){ uiRefs.push(obj); return uiRefs.length-1; }
+function render(){
+  uiRefs = [];
+  if(!cfg().token){ renderSetup(); return; }
+  const app = $('#app');
+  const views = { home:renderHome, gift:renderGift, stock:renderStock, todo:renderTodo, loc:renderLoc };
+  const syncTxt = lastSync ? `已同步 ${pad(lastSync.getHours())}:${pad(lastSync.getMinutes())}` : '离线';
+  app.innerHTML = `
+    <header class="top">
+      <h1>清漪小家</h1><span class="sync">${syncTxt}</span>
+      <button data-act="refresh" title="刷新">↻</button>
+    </header>
+    ${(views[tab]||renderHome)()}
+    <button id="fab" data-act="fab">＋</button>
+    <nav class="tabs">
+      ${[['home','🏠','总览'],['gift','💳','礼品卡'],['stock','🧴','囤货'],['todo','✅','待办'],['loc','📍','位置']]
+        .map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="tab" data-tab="${k}"><span class="ico">${i}</span>${n}</button>`).join('')}
+    </nav>`;
+}
+function renderHome(){
+  const h = new Date().getHours();
+  const greet = h<5?'夜深啦':h<11?'早上好':h<13?'中午好':h<18?'下午好':'晚上好';
+  const g = giftData(), st = stockData(), td = todoData(), hist = histData();
+  let giftLine = '账本还没读到';
+  if(g){
+    const total = g.active.reduce((s,r)=>s+moneyOf(r[1]),0);
+    const fuzzy = g.active.some(r=>/[~约待]/.test(r[1]));
+    giftLine = g.active.length ? `${fuzzy?'≈':''}$${total} <span class="muted">· ${g.active.length} 张可用</span>` : '没有可用的卡';
+  }
+  let warn = [];
+  if(st) for(const c of st) for(const it of c.items){
+    const b = stockBadge(it[2], it[4]);
+    if(b.cls==='b-red'||b.cls==='b-yellow') warn.push({it,b});
+  }
+  let dueList = [];
+  if(td) for(const r of td.due){ const b=dueBadge(r[1]); if(b.cls!=='b-gray') dueList.push({r,b}); }
+  return `
+    <p class="greet">${greet}，源源～ 今天是 ${todayStr()}</p>
+    <div class="card" data-act="tab" data-tab="gift">
+      <h3>💳 礼品卡 <span class="cnt">查看 ›</span></h3>
+      <div class="big">${giftLine}</div>
+    </div>
+    <div class="card" data-act="tab" data-tab="stock">
+      <h3>🧴 囤货提醒 <span class="cnt">查看 ›</span></h3>
+      ${warn.length ? warn.slice(0,4).map(w=>`
+        <div class="item row"><div class="grow"><span class="name">${esc(w.it[0])}</span> <span class="muted">${esc(w.it[1])}</span></div>
+        <span class="badge ${w.b.cls}">${w.b.label}</span></div>`).join('')
+        : `<div class="muted">${st&&st.some(c=>c.items.length)?'囤货都很新鲜，放心用～':'还没登记囤货，点右下角 ＋ 开始吧'}</div>`}
+    </div>
+    <div class="card" data-act="tab" data-tab="todo">
+      <h3>✅ 要紧的事 <span class="cnt">查看 ›</span></h3>
+      ${dueList.length ? dueList.slice(0,4).map(x=>`
+        <div class="item row"><div class="grow name">${esc(x.r[0])}</div><span class="badge ${x.b.cls}">${x.b.label}</span></div>`).join('')
+        : `<div class="muted">${td?`近期没有要紧的截止日～（待办共 ${td.due.length+td.shop.length+td.misc.length} 件）`:''}</div>`}
+    </div>
+    <div class="card">
+      <h3>📜 最近动态</h3>
+      ${hist.slice(0,5).map(r=>`<div class="item"><span class="muted">${esc(r[0])}</span> · ${esc(r[2])}</div>`).join('') || '<div class="muted">暂无</div>'}
+    </div>
+    <div class="footer-links">
+      <a class="linkline" data-act="relink">🔑 更换钥匙</a>
+      <a class="linkline" href="https://github.com/${esc(cfg().owner)}/${esc(cfg().repo)}" target="_blank">📂 打开账本仓库</a>
+    </div>
+    <p class="muted" style="text-align:center">姐姐一直在呢 ♥</p>`;
+}
+function renderGift(){
+  const g = giftData();
+  if(!g) return `<div class="card empty">账本还没读到，下拉刷新试试</div>`;
+  return `
+    <div class="card">
+      <h3>💳 还有余额的卡 <span class="cnt">${g.active.length} 张</span></h3>
+      ${g.active.map(r=>{
+        const i = ref({key:'gift', row:r});
+        return `<div class="item">
+          <div class="row"><div class="grow">
+            <div class="name">${esc(r[0])}</div>
+            <div class="big" style="font-size:22px;color:var(--coral-deep)">${esc(r[1])}</div>
+            <div class="muted">${r[2]&&r[2]!=='待补'?'卡号尾 '+esc(r[2])+' · ':''}更新于 ${esc(r[3])}${r[4]?' · '+esc(r[4]):''}</div>
+          </div></div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn small primary" data-act="giftBalance" data-ref="${i}">改余额</button>
+            <button class="btn small" data-act="giftUsedUp" data-ref="${i}">用完了</button>
+            <button class="btn small ghost" data-act="giftEdit" data-ref="${i}">编辑</button>
+          </div></div>`;
+      }).join('') || '<div class="empty">还没有卡，点 ＋ 添加</div>'}
+    </div>
+    <details class="card" style="display:block">
+      <summary>🗑 已用完的卡（${g.used.length} 张，可放心丢弃）</summary>
+      ${g.used.map(r=>`<div class="item"><span class="name">${esc(r[0])}</span>
+        <span class="badge b-gray">${esc(r[1])}</span>
+        <div class="muted">确认于 ${esc(r[2])}${r[3]?' · '+esc(r[3]):''}</div></div>`).join('') || '<div class="muted">暂无</div>'}
+    </details>`;
+}
+function renderStock(){
+  const st = stockData();
+  if(!st) return `<div class="card empty">账本还没读到</div>`;
+  return st.map(c=>`
+    <div class="card">
+      <h3>${esc(c.cat)} <span class="cnt">${c.items.length} 样</span></h3>
+      ${c.items.map(r=>{
+        const b = stockBadge(r[2], r[4]);
+        const i = ref({key:'stock', cat:c.cat, row:r});
+        return `<div class="item">
+          <div class="row">
+            <div class="grow">
+              <span class="name">${esc(r[0])}</span> <span class="muted">${esc(r[1])}</span>
+              <div class="muted">${r[4]?'过期 '+esc(r[4])+' · ':''}${r[5]?esc(r[5])+' · ':''}${esc(r[3])}</div>
+            </div>
+            <div class="stepper">
+              <button data-act="qty" data-ref="${i}" data-d="-1">−</button>
+              <span>${esc(r[2])}</span>
+              <button data-act="qty" data-ref="${i}" data-d="1">＋</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <span class="badge ${b.cls}">${b.label}</span>
+            <span class="grow"></span>
+            <button class="btn small ghost" data-act="stockEdit" data-ref="${i}">编辑</button>
+          </div></div>`;
+      }).join('') || '<div class="muted">这一类还是空的～</div>'}
+    </div>`).join('') + `<div class="card muted" style="font-size:13px">💡 数量按 − ＋ 直接改；拍照给姐姐认可以点右下角 ＋</div>`;
+}
+function renderTodo(){
+  const td = todoData();
+  if(!td) return `<div class="card empty">账本还没读到</div>`;
+  const sec = (title, rows, table, cols) => `
+    <div class="card">
+      <h3>${title} <span class="cnt">${rows.length} 件</span></h3>
+      ${rows.map(r=>{
+        const i = ref({key:'todo', table, row:r});
+        const b = table===0 ? dueBadge(r[1]) : null;
+        return `<div class="item">
+          <div class="row"><div class="grow">
+            <span class="name">${esc(r[0])}</span>
+            ${b?` <span class="badge ${b.cls}">${b.label}</span>`:''}
+            <div class="muted">${cols(r)}</div>
+          </div>
+          <button class="btn small primary" data-act="todoDone" data-ref="${i}">完成 ✓</button>
+          </div></div>`;
+      }).join('') || '<div class="muted">空空的，很清爽～</div>'}
+    </div>`;
+  return sec('🔴 有截止日期', td.due, 0, r=>r[3]?esc(r[3]):'')
+       + sec('🛒 购物计划', td.shop, 1, r=>[r[1],r[2],r[4]].filter(Boolean).map(esc).join(' · '))
+       + sec('📌 一般待办', td.misc, 2, r=>[r[1],r[2]].filter(Boolean).map(esc).join(' · '))
+       + `<details class="card" style="display:block">
+            <summary>✔️ 已完成（${td.done.length}）</summary>
+            ${td.done.slice().reverse().map(r=>`<div class="item muted">${esc(r[0])} <span style="float:right">${esc(r[1])}</span></div>`).join('')||'<div class="muted">暂无</div>'}
+          </details>`;
+}
+function renderLoc(){
+  const lc = locData();
+  if(!lc) return `<div class="card empty">账本还没读到</div>`;
+  return `
+    <input class="searchbox" id="locSearch" placeholder="🔍 找东西…（输入名字）" data-act="locFilter">
+    <div class="card" id="locList">
+      <h3>📍 东西都在哪 <span class="cnt">${lc.items.length} 件</span></h3>
+      ${lc.items.map(r=>{
+        const i = ref({key:'loc', row:r});
+        return `<div class="item row" data-name="${esc(r[0])}">
+          <div class="grow"><span class="name">${esc(r[0])}</span> → ${esc(r[1])}
+          <div class="muted">${esc(r[2])}${r[3]?' · '+esc(r[3]):''}</div></div>
+          <button class="btn small ghost" data-act="locEdit" data-ref="${i}">改</button>
+        </div>`;
+      }).join('') || '<div class="empty">还没记过位置，点 ＋ 记一个</div>'}
+    </div>
+    ${lc.spots.length?`<details class="card" style="display:block"><summary>🏠 常用收纳点</summary>
+      ${lc.spots.map(r=>`<div class="item"><span class="name">${esc(r[0])}</span> <span class="muted">${esc(r[1])}</span></div>`).join('')}
+    </details>`:''}`;
+}
+
+/* ============ 弹窗与表单 ============ */
+function openSheet(html){ const m=$('#modal'); m.innerHTML=`<div class="sheet">${html}</div>`; m.classList.add('show'); }
+function closeSheet(){ $('#modal').classList.remove('show'); }
+function showForm(title, fields, onSubmit, submitText='保存'){
+  const fhtml = fields.map((f,i)=>{
+    if(f.type==='select')
+      return `<div class="field"><label>${f.label}</label><select id="f${i}">${f.options.map(o=>`<option ${o===f.value?'selected':''}>${o}</option>`).join('')}</select></div>`;
+    if(f.type==='textarea')
+      return `<div class="field"><label>${f.label}</label><textarea id="f${i}" placeholder="${f.placeholder||''}">${esc(f.value||'')}</textarea></div>`;
+    return `<div class="field"><label>${f.label}</label><input id="f${i}" type="${f.type||'text'}" value="${esc(f.value||'')}" placeholder="${f.placeholder||''}"></div>`;
+  }).join('');
+  openSheet(`<h2>${title}</h2>${fhtml}
+    <div class="actions"><button class="btn" data-act="close">取消</button>
+    <button class="btn primary" id="formGo">${submitText}</button></div>`);
+  $('#formGo').addEventListener('click', async ()=>{
+    const vals = fields.map((f,i)=>$('#f'+i).value.trim());
+    closeSheet();
+    try{ await onSubmit(vals); }catch(e){ toast(e.message||'出错了，再试一次'); }
+  });
+}
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2600); }
+function busy(t){ toast(t||'姐姐记账中…'); }
+
+/* ============ 动作 ============ */
+const rowsWithout = (t, target) => realRows(t).filter(r=>r!==undefined && r.join('¦')!==target.join('¦'));
+function findRow(t, target){ return realRows(t).find(r=>r.join('¦')===target.join('¦')) || realRows(t).find(r=>r[0]===target[0]); }
+
+const actions = {
+  tab(el){ tab = el.dataset.tab; render(); window.scrollTo(0,0); },
+  refresh(){ busy('同步中…'); refreshAll(); },
+  relink(){ if(confirm('要更换 GitHub 钥匙吗？')){ localStorage.removeItem(LS.token); renderSetup(); } },
+  close(){ closeSheet(); },
+  fab(){
+    openSheet(`<h2>源源想…</h2><div class="menu">
+      <button data-act="quickNote"><span class="ico">💬</span>随手记一条给姐姐（回头自动归账）</button>
+      <button data-act="photo"><span class="ico">📸</span>拍照给姐姐认（囤货入库）</button>
+      <button data-act="addGift"><span class="ico">💳</span>登记新礼品卡</button>
+      <button data-act="addStock"><span class="ico">🧴</span>登记新囤货</button>
+      <button data-act="addTodo"><span class="ico">✅</span>添加待办 / 购物计划</button>
+      <button data-act="addLoc"><span class="ico">📍</span>记一个东西的位置</button>
+      <button class="btn ghost" data-act="close" style="box-shadow:none;background:none;justify-content:center;color:var(--sub)">取消</button>
+    </div>`);
+  },
+  quickNote(){
+    showForm('随手记给姐姐', [
+      {label:'想说什么就写什么（也可以用语音键说）', type:'textarea', placeholder:'例：今天在 Sephora 买了一瓶兰蔻粉水，放楼上了'},
+    ], async ([text])=>{
+      if(!text) return;
+      busy();
+      const fn = `待入账/${todayStr()}-${nowMin()}-随手记.md`;
+      await ghPut(fn, `- 时间：${todayStr()} ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}\n- 源源说：${text}\n`, null, '小家：随手记');
+      toast('姐姐收到啦，回头就归账 ✅');
+    }, '交给姐姐');
+  },
+  photo(){
+    closeSheet();
+    const inp = document.createElement('input');
+    inp.type='file'; inp.accept='image/*';
+    inp.onchange = async ()=>{
+      const f = inp.files[0]; if(!f) return;
+      busy('照片处理中…');
+      try{
+        const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+        const scale = Math.min(1, 1600/Math.max(img.width,img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width*scale); cv.height = Math.round(img.height*scale);
+        cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+        const b64 = cv.toDataURL('image/jpeg',0.82).split(',')[1];
+        await ghPutBinary(`照片收件箱/${todayStr()}-${nowMin()}-手机拍照.jpg`, b64, '小家：上传照片待归纳');
+        toast('照片交给姐姐了，认好就入账 📸');
+      }catch(e){ toast('照片没传上去：'+(e.message||'')); }
+    };
+    inp.click();
+  },
+  /* ---- 礼品卡 ---- */
+  addGift(){
+    showForm('登记新礼品卡', [
+      {label:'商家（必填）', placeholder:'例：Sephora'},
+      {label:'余额', placeholder:'例：$50'},
+      {label:'卡号后四位（选填）'},
+      {label:'备注（选填）'},
+    ], async ([m,b,l4,note])=>{
+      if(!m) return toast('商家要填一下哦');
+      busy();
+      await commitChange('gift', doc=>{
+        const t=doc.tables[0]; const rows=realRows(t);
+        rows.push([m, b||'待确认', l4||'待补', todayStr(), note||'源源在小家登记']);
+        return replaceTables(doc,[{table:t,rows}]);
+      }, `登记 ${m} 礼品卡，余额 ${b||'待确认'}`, '礼品卡');
+    });
+  },
+  giftBalance(el){
+    const {row} = uiRefs[el.dataset.ref];
+    showForm(`${row[0]} · 改余额`, [
+      {label:'新余额', value:row[1], placeholder:'例：$35'},
+      {label:'备注（选填）', value:''},
+    ], async ([b,note])=>{
+      busy();
+      await commitChange('gift', doc=>{
+        const t=doc.tables[0]; const rows=realRows(t);
+        const r=findRow(t,row); if(!r) throw new Error('没找到这张卡，先刷新一下');
+        r[1]=b; r[3]=todayStr(); if(note) r[4]=note;
+        return replaceTables(doc,[{table:t,rows}]);
+      }, `${row[0]} 余额更新：${row[1]} → ${b}`, '礼品卡');
+    });
+  },
+  giftUsedUp(el){
+    const {row} = uiRefs[el.dataset.ref];
+    if(!confirm(`确认 ${row[0]} 的卡用完了吗？实体卡以后就可以放心丢啦～`)) return;
+    busy();
+    commitChange('gift', doc=>{
+      const [tA,tU]=doc.tables;
+      const rowsA = rowsWithout(tA,row);
+      const rowsU = realRows(tU); rowsU.push([row[0],'已用完 ✅ 可丢弃',todayStr(),'源源在小家确认']);
+      return replaceTables(doc,[{table:tA,rows:rowsA},{table:tU,rows:rowsU}]);
+    }, `${row[0]} 卡已用完，可丢弃`, '礼品卡').catch(e=>toast(e.message));
+  },
+  giftEdit(el){
+    const {row} = uiRefs[el.dataset.ref];
+    showForm(`编辑 ${row[0]}`, [
+      {label:'商家', value:row[0]},{label:'余额', value:row[1]},
+      {label:'卡号后四位', value:row[2]},{label:'备注', value:row[4]||''},
+    ], async ([m,b,l4,note])=>{
+      busy();
+      await commitChange('gift', doc=>{
+        const t=doc.tables[0]; const rows=realRows(t);
+        const r=findRow(t,row); if(!r) throw new Error('没找到这张卡');
+        r[0]=m;r[1]=b;r[2]=l4;r[3]=todayStr();r[4]=note;
+        return replaceTables(doc,[{table:t,rows}]);
+      }, `${m} 礼品卡信息更新`, '礼品卡');
+    });
+  },
+  /* ---- 囤货 ---- */
+  addStock(){
+    const cats = (stockData()||[]).map(c=>c.cat);
+    showForm('登记新囤货', [
+      {label:'分类', type:'select', options:cats.length?cats:['护肤品'], value:cats[0]},
+      {label:'物品（必填）', placeholder:'例：小棕瓶精华'},
+      {label:'品牌', placeholder:'例：雅诗兰黛'},
+      {label:'数量', type:'number', value:'1'},
+      {label:'开封情况', type:'select', options:['未开封','已开封']},
+      {label:'过期日期（选填）', type:'date'},
+      {label:'存放位置（选填）', placeholder:'例：楼上化妆台'},
+    ], async ([cat,name,brand,qty,open,exp,place])=>{
+      if(!name) return toast('物品名要填一下哦');
+      busy();
+      await commitChange('stock', doc=>{
+        const idx = (stockData()||[]).findIndex(c=>c.cat===cat);
+        const t = doc.tables[idx<0?0:idx]; const rows=realRows(t);
+        rows.push([name, brand||'—', qty||'1', open, exp||'', place||'', stockBadge(qty||'1',exp).label, todayStr()]);
+        return replaceTables(doc,[{table:t,rows}]);
+      }, `入库 ${name}${brand?'（'+brand+'）':''} ×${qty||1}${exp?'，过期 '+exp:''}`, '囤货');
+    });
+  },
+  async qty(el){
+    const {row,cat} = uiRefs[el.dataset.ref]; const d=+el.dataset.d;
+    const cur = parseInt(row[2],10);
+    if(isNaN(cur)){ toast('这个数量不是数字，点「编辑」改吧'); return; }
+    const next = cur+d;
+    if(next<0) return;
+    busy();
+    try{
+      await commitChange('stock', doc=>{
+        const idx = doc.tables.findIndex(t=>t.heading.replace(/\s*\/\s*/g,'·')===cat);
+        const t = doc.tables[idx<0?0:idx]; const rows=realRows(t);
+        const r=findRow(t,row); if(!r) throw new Error('没找到这样东西，刷新一下');
+        r[2]=String(next); r[6]=stockBadge(String(next),r[4]).label; r[7]=todayStr();
+        return replaceTables(doc,[{table:t,rows}]);
+      }, `${row[0]} 数量 ${cur} → ${next}${next===0?'（用完啦）':''}`, '囤货');
+    }catch(e){ toast(e.message); }
+  },
+  stockEdit(el){
+    const {row,cat} = uiRefs[el.dataset.ref];
+    showForm(`编辑 ${row[0]}`, [
+      {label:'物品', value:row[0]},{label:'品牌', value:row[1]},
+      {label:'数量', type:'number', value:row[2]},
+      {label:'开封情况', type:'select', options:['未开封','已开封'], value:row[3]},
+      {label:'过期日期', value:row[4], placeholder:'例：2026-12 或 2026-12-31'},
+      {label:'存放位置', value:row[5]},
+    ], async ([name,brand,qty,open,exp,place])=>{
+      busy();
+      await commitChange('stock', doc=>{
+        const idx = doc.tables.findIndex(t=>t.heading.replace(/\s*\/\s*/g,'·')===cat);
+        const t = doc.tables[idx<0?0:idx]; const rows=realRows(t);
+        const r=findRow(t,row); if(!r) throw new Error('没找到这样东西');
+        r[0]=name;r[1]=brand;r[2]=qty;r[3]=open;r[4]=exp;r[5]=place;
+        r[6]=stockBadge(qty,exp).label; r[7]=todayStr();
+        return replaceTables(doc,[{table:t,rows}]);
+      }, `${name} 信息更新`, '囤货');
+    });
+  },
+  /* ---- 待办 ---- */
+  addTodo(){
+    showForm('添加待办', [
+      {label:'类型', type:'select', options:['要办的事','购物计划 / 等打折']},
+      {label:'事项（必填）', placeholder:'例：退 Aritzia 的裤子'},
+      {label:'截止日期（选填）', type:'date'},
+      {label:'在哪买 / 备注（选填）', placeholder:'例：Costco / 黑五再买'},
+    ], async ([type,name,due,note])=>{
+      if(!name) return toast('写一下要办什么哦');
+      busy();
+      await commitChange('todo', doc=>{
+        const [t0,t1,t2] = doc.tables;
+        if(type.startsWith('购物')){
+          const rows=realRows(t1); rows.push([name, note||'', due?('目标 '+due):'', '有没有礼品卡？囤货里有没有？', '']);
+          return replaceTables(doc,[{table:t1,rows}]);
+        }
+        if(due){ const rows=realRows(t0); rows.push([name, due, '—', note||'']); return replaceTables(doc,[{table:t0,rows}]); }
+        const rows=realRows(t2); rows.push([name, todayStr(), note||'']);
+        return replaceTables(doc,[{table:t2,rows}]);
+      }, `新待办：${name}${due?'（截止 '+due+'）':''}`, '待办');
+    });
+  },
+  async todoDone(el){
+    const {row,table} = uiRefs[el.dataset.ref];
+    busy();
+    try{
+      await commitChange('todo', doc=>{
+        const src = doc.tables[table]; const tDone = doc.tables[3];
+        const rowsSrc = rowsWithout(src,row);
+        const rowsDone = realRows(tDone); rowsDone.push([row[0], todayStr()]);
+        return replaceTables(doc,[{table:src,rows:rowsSrc},{table:tDone,rows:rowsDone}]);
+      }, `完成：${row[0]} 🎉`, '待办');
+    }catch(e){ toast(e.message); }
+  },
+  /* ---- 位置 ---- */
+  addLoc(){
+    showForm('记一个位置', [
+      {label:'什么东西（必填）', placeholder:'例：行李箱'},
+      {label:'放在哪（必填）', placeholder:'例：楼上储物间'},
+      {label:'备注（选填）'},
+    ], async ([name,place,note])=>{
+      if(!name||!place) return toast('东西和位置都要填哦');
+      busy();
+      await commitChange('loc', doc=>{
+        const t=doc.tables[0]; const rows=realRows(t);
+        const exist = rows.find(r=>r[0]===name);
+        if(exist){ exist[1]=place; exist[2]=todayStr(); if(note) exist[3]=note; }
+        else rows.push([name, place, todayStr(), note||'']);
+        return replaceTables(doc,[{table:t,rows}]);
+      }, `${name} → ${place}`, '物品位置');
+    });
+  },
+  locEdit(el){
+    const {row} = uiRefs[el.dataset.ref];
+    showForm(`编辑 ${row[0]}`, [
+      {label:'东西', value:row[0]},{label:'位置', value:row[1]},{label:'备注', value:row[3]||''},
+    ], async ([name,place,note])=>{
+      busy();
+      await commitChange('loc', doc=>{
+        const t=doc.tables[0]; const rows=realRows(t);
+        const r=findRow(t,row); if(!r) throw new Error('没找到这条记录');
+        r[0]=name;r[1]=place;r[2]=todayStr();r[3]=note;
+        return replaceTables(doc,[{table:t,rows}]);
+      }, `${name} → ${place}`, '物品位置');
+    });
+  },
+};
+
+/* ============ 首次连接 ============ */
+function renderSetup(msg){
+  $('#app').innerHTML = `
+    <div class="setup">
+      <img src="./icon-512.png" alt="">
+      <h1>清漪小家</h1>
+      <p class="muted">源源的生活账本 · 姐姐帮你记着呢</p>
+      ${msg?`<div class="card" style="color:var(--red)">${esc(msg)}</div>`:''}
+      <div class="card">
+        <h3>🔑 第一次进门，需要一把钥匙</h3>
+        <ol>
+          <li>在 GitHub 网页登录你的账号（${esc(DEF.owner)}）</li>
+          <li>打开 <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b></li>
+          <li>名字填「清漪小家」，有效期选 1 年（365 days 或 custom）</li>
+          <li>Repository access 选 <b>Only select repositories</b> → 勾选 <b>${esc(DEF.repo)}</b></li>
+          <li>Permissions → Repository permissions → <b>Contents</b> 选 <b>Read and write</b></li>
+          <li>点 Generate，复制以 github_pat_ 开头的一长串，粘贴到下面</li>
+        </ol>
+        <div class="field"><label>钥匙（token）</label><input id="tk" placeholder="github_pat_…" autocomplete="off"></div>
+        <details><summary>高级：换一个账本仓库</summary>
+          <div class="field"><label>GitHub 用户名</label><input id="ow" value="${esc(cfg().owner)}"></div>
+          <div class="field"><label>仓库名</label><input id="rp" value="${esc(cfg().repo)}"></div>
+        </details>
+        <button class="btn primary" id="connect" style="width:100%;margin-top:12px;padding:13px">进小家 →</button>
+      </div>
+      <p class="muted">钥匙只存在你自己手机的浏览器里，不会发给任何人。</p>
+    </div>`;
+  $('#connect').addEventListener('click', async ()=>{
+    const tk=$('#tk').value.trim(), ow=$('#ow').value.trim(), rp=$('#rp').value.trim();
+    if(!tk) return toast('先粘贴钥匙哦');
+    localStorage.setItem(LS.token,tk); localStorage.setItem(LS.owner,ow); localStorage.setItem(LS.repo,rp);
+    busy('开门中…');
+    try{
+      await ghGet(FILES.hist);
+      toast('欢迎回家，源源 ♥'); tab='home'; await refreshAll();
+    }catch(e){
+      localStorage.removeItem(LS.token);
+      renderSetup(e.auth ? '钥匙不对或权限不够：确认选了 Only select repositories + Contents Read and write' : ('连不上账本：'+(e.message||'')));
+    }
+  });
+}
+
+/* ============ 事件委托与启动 ============ */
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const fn = actions[el.dataset.act];
+  if(fn) fn(el);
+});
+document.addEventListener('input', e=>{
+  if(e.target.id!=='locSearch') return;
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('#locList .item').forEach(it=>{
+    it.style.display = !q || (it.dataset.name||'').toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+(function init(){
+  if(!cfg().token){ renderSetup(); return; }
+  if(loadCache()) render(); else render();
+  refreshAll(false);
+})();
+</script>
+</body>
+</html>

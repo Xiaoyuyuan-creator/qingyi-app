@@ -1,0 +1,13 @@
+{
+  "name": "清漪小家",
+  "short_name": "清漪小家",
+  "description": "源源的生活账本 · 礼品卡 / 囤货 / 待办 / 物品位置",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF6F1",
+  "theme_color": "#FAF6F1",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
