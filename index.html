@@ -56,7 +56,7 @@ nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:9;display:flex;justify-c
   background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
   padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 nav.tabs button{border:0;background:none;font-size:11px;color:var(--sub);display:flex;flex-direction:column;
-  align-items:center;gap:1px;width:19%;padding:3px 0;border-radius:12px}
+  align-items:center;gap:1px;width:16%;padding:3px 0;border-radius:12px}
 nav.tabs button .ico{font-size:21px}
 nav.tabs button.on{color:var(--coral-deep);font-weight:600}
 #fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9;width:56px;height:56px;
@@ -96,6 +96,18 @@ details summary::-webkit-details-marker{display:none}
 .footer-links{display:flex;gap:18px;justify-content:center;margin:22px 0 8px;flex-wrap:wrap}
 .greet{margin:6px 2px 2px;font-size:15px;color:var(--sub)}
 .section-gap{height:2px}
+.chat{display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.bub{max-width:84%;padding:10px 14px;border-radius:18px;box-shadow:var(--shadow);white-space:pre-wrap;word-break:break-word;font-size:15px}
+.bub .t{display:block;font-size:11px;margin-top:4px;color:var(--sub)}
+.bub.me{align-self:flex-end;background:var(--coral);color:#fff;border-bottom-right-radius:6px}
+.bub.me .t{color:rgba(255,255,255,.78)}
+.bub.her{align-self:flex-start;background:#fff;border-bottom-left-radius:6px}
+.chatbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:8;
+  background:rgba(250,246,241,.96);backdrop-filter:blur(10px);padding:8px 14px;display:flex;gap:8px;align-items:flex-end}
+.chatbar textarea{flex:1;border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:16px;
+  font-family:inherit;resize:none;max-height:110px;background:#fff;color:var(--ink)}
+.chatbar button{border:0;border-radius:50%;width:42px;height:42px;font-size:18px;background:var(--coral);color:#fff;flex:none}
+.chatbar button.cam{background:#F6EFE7;color:var(--coral-deep)}
 </style>
 </head>
 <body>
@@ -113,14 +125,19 @@ const FILES = {
   loc  : '数据/03-物品位置.md',
   todo : '数据/04-待办清单.md',
   hist : '数据/00-历史记录.md',
+  chat : '数据/05-对话.md',
 };
 let docs = {};          // key -> {text, sha, tables, lines}
 let tab = 'home';
 let uiRefs = [];        // render 期间登记的动作参数
 let lastSync = null;
+let chatSending = false;      // 正在发送留言时，丢弃在途的轮询结果，避免刚发的消息被旧内容覆盖
+let chatWriteSeq = 0;         // 每次本地写入自增；轮询用它判断 fetch 期间是否发生过写入
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 姐姐的回复只做最克制的富文本：先转义，再支持 **加粗**；换行由 CSS pre-wrap 处理
+const fmtChat = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
 const cfg = () => ({ token:localStorage.getItem(LS.token), owner:localStorage.getItem(LS.owner)||DEF.owner, repo:localStorage.getItem(LS.repo)||DEF.repo });
 
 /* ============ 日期工具 ============ */
@@ -158,7 +175,7 @@ function ghHeaders(){
 }
 async function ghGet(path){
   const {owner,repo} = cfg();
-  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encPath(path)}?ref=main`, {headers:ghHeaders()});
+  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encPath(path)}?ref=main&t=${Date.now()}`, {headers:ghHeaders(), cache:'no-store'});
   if(r.status===401 || r.status===403) throw {auth:true};
   if(!r.ok) throw new Error(`读取 ${path} 失败（${r.status}）`);
   const j = await r.json();
@@ -224,7 +241,8 @@ async function commitChange(fileKey, mutate, histText, histCat){
   const newText = mutate(doc);                       // 返回新全文
   const msg = '小家：' + histText.slice(0,60);
   await ghPut(path, newText, fresh.sha, msg);
-  await appendHistory(histCat, histText, msg);
+  // 主改动已落库，成功提示不受历史流水影响；流水写入尽力而为（失败也不让用户重复操作）
+  try{ await appendHistory(histCat, histText, msg); }catch(e){ /* 历史流水非关键，静默 */ }
   await refreshAll(false);
   toast('姐姐记下啦 ✅');
 }
@@ -252,8 +270,8 @@ function loadCache(){
 async function refreshAll(showErr=true){
   try{
     const keys = Object.keys(FILES);
-    const res = await Promise.all(keys.map(k=>ghGet(FILES[k])));
-    keys.forEach((k,i)=>{ docs[k] = { text:res[i].text, sha:res[i].sha, ...parseDoc(res[i].text) }; });
+    const res = await Promise.all(keys.map(k=>ghGet(FILES[k]).catch(e=>{ if(e&&e.auth) throw e; return null; })));
+    keys.forEach((k,i)=>{ if(res[i]) docs[k] = { text:res[i].text, sha:res[i].sha, ...parseDoc(res[i].text) }; });
     lastSync = new Date(); saveCache(); render();
   }catch(e){
     if(e && e.auth){ renderSetup('钥匙好像失效了，请重新粘贴一次新钥匙。'); return; }
@@ -310,7 +328,7 @@ function render(){
   uiRefs = [];
   if(!cfg().token){ renderSetup(); return; }
   const app = $('#app');
-  const views = { home:renderHome, gift:renderGift, stock:renderStock, todo:renderTodo, loc:renderLoc };
+  const views = { home:renderHome, chat:renderChat, gift:renderGift, stock:renderStock, todo:renderTodo, loc:renderLoc };
   const syncTxt = lastSync ? `已同步 ${pad(lastSync.getHours())}:${pad(lastSync.getMinutes())}` : '离线';
   app.innerHTML = `
     <header class="top">
@@ -318,17 +336,42 @@ function render(){
       <button data-act="refresh" title="刷新">↻</button>
     </header>
     ${(views[tab]||renderHome)()}
-    <button id="fab" data-act="fab">＋</button>
+    ${tab==='chat'?'':'<button id="fab" data-act="fab">＋</button>'}
     <nav class="tabs">
-      ${[['home','🏠','总览'],['gift','💳','礼品卡'],['stock','🧴','囤货'],['todo','✅','待办'],['loc','📍','位置']]
+      ${[['home','🏠','总览'],['chat','💬','姐姐'],['gift','💳','礼品卡'],['stock','🧴','囤货'],['todo','✅','待办'],['loc','📍','位置']]
         .map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="tab" data-tab="${k}"><span class="ico">${i}</span>${n}</button>`).join('')}
     </nav>`;
+  clearInterval(window._chatTimer);
+  if(tab==='chat'){
+    if(window._chatScrollBottom){ requestAnimationFrame(()=>window.scrollTo(0, document.body.scrollHeight)); window._chatScrollBottom=false; }
+    window._chatTimer = setInterval(async ()=>{
+      if(chatSending) return;                       // 正在发送，别用旧内容覆盖
+      const seq = chatWriteSeq;
+      try{
+        const f = await ghGet(FILES.chat);
+        if(chatSending || seq !== chatWriteSeq) return;   // fetch 期间发生过写入 → 丢弃这次陈旧结果
+        if(!docs.chat || f.text !== docs.chat.text){      // 未初始化也接收（修复聊天页卡在"还没读到"）
+          const ta = document.getElementById('chatText');
+          const draft = ta ? ta.value : '';               // 保住正在输入的半截话
+          const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.scrollHeight - 120);
+          docs.chat = { text:f.text, sha:f.sha, ...parseDoc(f.text) };
+          saveCache(); lastSync = new Date();
+          if(tab==='chat'){
+            if(nearBottom || !draft) window._chatScrollBottom = true;   // 只在看着底部时才自动滚
+            render();
+            const ta2 = document.getElementById('chatText');
+            if(ta2 && draft){ ta2.value = draft; ta2.style.height='auto'; ta2.style.height=ta2.scrollHeight+'px'; }
+          }
+        }
+      }catch(e){}
+    }, 45000);
+  }
 }
 function renderHome(){
   const h = new Date().getHours();
   const greet = h<5?'夜深啦':h<11?'早上好':h<13?'中午好':h<18?'下午好':'晚上好';
   const g = giftData(), st = stockData(), td = todoData(), hist = histData();
-  let giftLine = '账本还没读到';
+  let giftLine = '姐姐还在读取，稍等一下～';
   if(g){
     const total = g.active.reduce((s,r)=>s+moneyOf(r[1]),0);
     const fuzzy = g.active.some(r=>/[~约待]/.test(r[1]));
@@ -341,8 +384,18 @@ function renderHome(){
   }
   let dueList = [];
   if(td) for(const r of td.due){ const b=dueBadge(r[1]); if(b.cls!=='b-gray') dueList.push({r,b}); }
+  const chat = chatData();
+  const lastHer = chat ? chat.slice().reverse().find(m=>m.who==='姐姐') : null;
+  const waiting = chat && chat.length && chat[chat.length-1].who==='源源';
   return `
     <p class="greet">${greet}，源源～ 今天是 ${todayStr()}</p>
+    <div class="card" data-act="tab" data-tab="chat">
+      <h3>💬 姐姐 <span class="cnt">进去聊 ›</span></h3>
+      <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+        ${waiting ? '你有留言姐姐还没回，值班看到就回～'
+          : (lastHer ? esc(lastHer.body.replace(/\s+/g,' ').slice(0,42)) : '来跟姐姐说句话吧')}
+      </div>
+    </div>
     <div class="card" data-act="tab" data-tab="gift">
       <h3>💳 礼品卡 <span class="cnt">查看 ›</span></h3>
       <div class="big">${giftLine}</div>
@@ -366,13 +419,13 @@ function renderHome(){
     </div>
     <div class="footer-links">
       <a class="linkline" data-act="relink">🔑 更换钥匙</a>
-      <a class="linkline" href="https://github.com/${esc(cfg().owner)}/${esc(cfg().repo)}" target="_blank">📂 打开账本仓库</a>
+      <a class="linkline" href="https://github.com/${esc(cfg().owner)}/${esc(cfg().repo)}" target="_blank">📂 打开数据仓库</a>
     </div>
     <p class="muted" style="text-align:center">姐姐一直在呢 ♥</p>`;
 }
 function renderGift(){
   const g = giftData();
-  if(!g) return `<div class="card empty">账本还没读到，下拉刷新试试</div>`;
+  if(!g) return `<div class="card empty">姐姐还在读取，下拉刷新一下～</div>`;
   return `
     <div class="card">
       <h3>💳 还有余额的卡 <span class="cnt">${g.active.length} 张</span></h3>
@@ -400,7 +453,7 @@ function renderGift(){
 }
 function renderStock(){
   const st = stockData();
-  if(!st) return `<div class="card empty">账本还没读到</div>`;
+  if(!st) return `<div class="card empty">姐姐还在读取，稍等一下～</div>`;
   return st.map(c=>`
     <div class="card">
       <h3>${esc(c.cat)} <span class="cnt">${c.items.length} 样</span></h3>
@@ -429,7 +482,7 @@ function renderStock(){
 }
 function renderTodo(){
   const td = todoData();
-  if(!td) return `<div class="card empty">账本还没读到</div>`;
+  if(!td) return `<div class="card empty">姐姐还在读取，稍等一下～</div>`;
   const sec = (title, rows, table, cols) => `
     <div class="card">
       <h3>${title} <span class="cnt">${rows.length} 件</span></h3>
@@ -454,9 +507,70 @@ function renderTodo(){
             ${td.done.slice().reverse().map(r=>`<div class="item muted">${esc(r[0])} <span style="float:right">${esc(r[1])}</span></div>`).join('')||'<div class="muted">暂无</div>'}
           </details>`;
 }
+// 只把「### 日期 时间 · 源源|姐姐」当作消息分隔，正文里的 ### 不会撕裂消息
+const CHAT_HEAD = /^###\s+(\d{4}-\d{2}-\d{2}[^\n·]*)·\s*(源源|姐姐)\s*$/;
+function chatData(){
+  const d = docs.chat; if(!d) return null;
+  const lines = d.text.split('\n');
+  const msgs = []; let cur = null;
+  for(const ln of lines){
+    const m = ln.match(CHAT_HEAD);
+    if(m){ if(cur) msgs.push(cur); cur = { time:m[1].trim(), who:m[2], body:'' }; }
+    else if(cur){ cur.body += (cur.body?'\n':'') + ln; }
+  }
+  if(cur) msgs.push(cur);
+  return msgs.map(m=>({ ...m, body:m.body.trim() })).filter(m=>m.body);
+}
+async function appendChat(who, text){
+  chatWriteSeq++; chatSending = true;
+  const prev = docs.chat;
+  const ts = `${todayStr()} ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
+  const block = `\n\n### ${ts} · ${who}\n${text}\n`;
+  // 乐观上屏：先把气泡加到本地并立即渲染，用户马上看到自己的消息
+  if(prev){
+    const optimistic = prev.text.replace(/\s*$/,'') + block;
+    docs.chat = { text:optimistic, sha:prev.sha, ...parseDoc(optimistic) };
+    window._chatScrollBottom = true; saveCache();
+    if(tab==='chat' || tab==='home') render();
+  }
+  try{
+    // 提交时以远端最新为准（含姐姐可能刚回的消息），最多重试一次 sha 冲突
+    for(let attempt=0; attempt<2; attempt++){
+      const fresh = await ghGet(FILES.chat);
+      const newText = fresh.text.replace(/\s*$/,'') + block;
+      try{
+        await ghPut(FILES.chat, newText, fresh.sha, '小家：源源留言');
+        docs.chat = { text:newText, sha:null, ...parseDoc(newText) };
+        chatWriteSeq++; saveCache();
+        if(tab==='chat' || tab==='home') render();
+        return;
+      }catch(e){ if(attempt===0 && /（409/.test(e.message||'')) continue; throw e; }
+    }
+  }catch(e){
+    docs.chat = prev; if(prev){ saveCache(); if(tab==='chat'||tab==='home') render(); }  // 回滚乐观气泡
+    throw e;
+  } finally { chatSending = false; }
+}
+function renderChat(){
+  const msgs = chatData();
+  const body = msgs===null
+    ? '<div class="card empty">悄悄话还在读取，点右上角 ↻ 刷新一下～</div>'
+    : (msgs.length ? `<div class="chat">
+        ${msgs.map(m=>`<div class="bub ${m.who==='源源'?'me':'her'}">${fmtChat(m.body)}<span class="t">${m.who==='姐姐'?'清漪姐姐 · ':''}${esc(m.time)}</span></div>`).join('')}
+        ${msgs[msgs.length-1].who==='源源'
+          ? '<div class="muted" style="text-align:center;font-size:12px">姐姐看到就回你～（值班时通常几十分钟内）</div>' : ''}
+      </div>` : '<div class="card empty">还没有悄悄话，跟姐姐说句话吧～</div>');
+  return body + `
+    <div style="height:64px"></div>
+    <div class="chatbar">
+      <button class="cam" data-act="chatPhoto" title="拍照">📷</button>
+      <textarea id="chatText" rows="1" placeholder="说给姐姐听…（键盘上的 🎤 可以语音）"></textarea>
+      <button data-act="chatSend" title="发送">↑</button>
+    </div>`;
+}
 function renderLoc(){
   const lc = locData();
-  if(!lc) return `<div class="card empty">账本还没读到</div>`;
+  if(!lc) return `<div class="card empty">姐姐还在读取，稍等一下～</div>`;
   return `
     <input class="searchbox" id="locSearch" placeholder="🔍 找东西…（输入名字）" data-act="locFilter">
     <div class="card" id="locList">
@@ -503,14 +617,14 @@ const rowsWithout = (t, target) => realRows(t).filter(r=>r!==undefined && r.join
 function findRow(t, target){ return realRows(t).find(r=>r.join('¦')===target.join('¦')) || realRows(t).find(r=>r[0]===target[0]); }
 
 const actions = {
-  tab(el){ tab = el.dataset.tab; render(); window.scrollTo(0,0); },
+  tab(el){ tab = el.dataset.tab; if(tab==='chat') window._chatScrollBottom=true; render(); if(tab!=='chat') window.scrollTo(0,0); },
   refresh(){ busy('同步中…'); refreshAll(); },
   relink(){ if(confirm('要更换 GitHub 钥匙吗？')){ localStorage.removeItem(LS.token); renderSetup(); } },
   close(){ closeSheet(); },
   fab(){
     openSheet(`<h2>源源想…</h2><div class="menu">
-      <button data-act="quickNote"><span class="ico">💬</span>随手记一条给姐姐（回头自动归账）</button>
-      <button data-act="photo"><span class="ico">📸</span>拍照给姐姐认（囤货入库）</button>
+      <button data-act="chatGo"><span class="ico">💬</span>说给姐姐（记账、提问、啥都行）</button>
+      <button data-act="chatPhoto"><span class="ico">📸</span>拍照给姐姐认（囤货入库）</button>
       <button data-act="addGift"><span class="ico">💳</span>登记新礼品卡</button>
       <button data-act="addStock"><span class="ico">🧴</span>登记新囤货</button>
       <button data-act="addTodo"><span class="ico">✅</span>添加待办 / 购物计划</button>
@@ -518,18 +632,20 @@ const actions = {
       <button class="btn ghost" data-act="close" style="box-shadow:none;background:none;justify-content:center;color:var(--sub)">取消</button>
     </div>`);
   },
-  quickNote(){
-    showForm('随手记给姐姐', [
-      {label:'想说什么就写什么（也可以用语音键说）', type:'textarea', placeholder:'例：今天在 Sephora 买了一瓶兰蔻粉水，放楼上了'},
-    ], async ([text])=>{
-      if(!text) return;
-      busy();
-      const fn = `待入账/${todayStr()}-${nowMin()}-随手记.md`;
-      await ghPut(fn, `- 时间：${todayStr()} ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}\n- 源源说：${text}\n`, null, '小家：随手记');
-      toast('姐姐收到啦，回头就归账 ✅');
-    }, '交给姐姐');
+  chatGo(){ closeSheet(); tab='chat'; window._chatScrollBottom=true; render(); },
+  chatGrow(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,110)+'px'; },
+  async chatSend(){
+    const ta = $('#chatText');
+    const msg = (ta && ta.value.trim()) || '';
+    if(!msg) return;
+    ta.value = ''; ta.style.height='auto';
+    try{ await appendChat('源源', msg); }
+    catch(e){
+      const ta2 = $('#chatText'); if(ta2){ ta2.value = msg; ta2.style.height='auto'; ta2.style.height=Math.min(ta2.scrollHeight,110)+'px'; }
+      toast(e.message || '没发出去，姐姐没收到，再点一次～');
+    }
   },
-  photo(){
+  chatPhoto(){
     closeSheet();
     const inp = document.createElement('input');
     inp.type='file'; inp.accept='image/*';
@@ -543,8 +659,10 @@ const actions = {
         cv.width = Math.round(img.width*scale); cv.height = Math.round(img.height*scale);
         cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
         const b64 = cv.toDataURL('image/jpeg',0.82).split(',')[1];
-        await ghPutBinary(`照片收件箱/${todayStr()}-${nowMin()}-手机拍照.jpg`, b64, '小家：上传照片待归纳');
-        toast('照片交给姐姐了，认好就入账 📸');
+        const name = `${todayStr()}-${nowMin()}-手机拍照.jpg`;
+        await ghPutBinary(`照片收件箱/${name}`, b64, '小家：上传照片待归纳');
+        await appendChat('源源', `📷 我拍了张照片让姐姐认（${name}）`);
+        toast('照片交给姐姐了 📸');
       }catch(e){ toast('照片没传上去：'+(e.message||'')); }
     };
     inp.click();
@@ -650,7 +768,7 @@ const actions = {
     const {row,cat} = uiRefs[el.dataset.ref];
     showForm(`编辑 ${row[0]}`, [
       {label:'物品', value:row[0]},{label:'品牌', value:row[1]},
-      {label:'数量', type:'number', value:row[2]},
+      {label:'数量（可以写“约3”“2瓶”）', value:row[2]},
       {label:'开封情况', type:'select', options:['未开封','已开封'], value:row[3]},
       {label:'过期日期', value:row[4], placeholder:'例：2026-12 或 2026-12-31'},
       {label:'存放位置', value:row[5]},
@@ -660,6 +778,7 @@ const actions = {
         const idx = doc.tables.findIndex(t=>t.heading.replace(/\s*\/\s*/g,'·')===cat);
         const t = doc.tables[idx<0?0:idx]; const rows=realRows(t);
         const r=findRow(t,row); if(!r) throw new Error('没找到这样东西');
+        qty = qty || row[2];   // 留空则保留原值，绝不把数量清空
         r[0]=name;r[1]=brand;r[2]=qty;r[3]=open;r[4]=exp;r[5]=place;
         r[6]=stockBadge(qty,exp).label; r[7]=todayStr();
         return replaceTables(doc,[{table:t,rows}]);
@@ -740,7 +859,7 @@ function renderSetup(msg){
     <div class="setup">
       <img src="./icon-512.png" alt="">
       <h1>清漪小家</h1>
-      <p class="muted">源源的生活账本 · 姐姐帮你记着呢</p>
+      <p class="muted">源源的生活助理 · 姐姐帮你记着呢</p>
       ${msg?`<div class="card" style="color:var(--red)">${esc(msg)}</div>`:''}
       <div class="card">
         <h3>🔑 第一次进门，需要一把钥匙</h3>
@@ -753,7 +872,7 @@ function renderSetup(msg){
           <li>点 Generate，复制以 github_pat_ 开头的一长串，粘贴到下面</li>
         </ol>
         <div class="field"><label>钥匙（token）</label><input id="tk" placeholder="github_pat_…" autocomplete="off"></div>
-        <details><summary>高级：换一个账本仓库</summary>
+        <details><summary>高级：换一个数据仓库</summary>
           <div class="field"><label>GitHub 用户名</label><input id="ow" value="${esc(cfg().owner)}"></div>
           <div class="field"><label>仓库名</label><input id="rp" value="${esc(cfg().repo)}"></div>
         </details>
@@ -771,7 +890,7 @@ function renderSetup(msg){
       toast('欢迎回家，源源 ♥'); tab='home'; await refreshAll();
     }catch(e){
       localStorage.removeItem(LS.token);
-      renderSetup(e.auth ? '钥匙不对或权限不够：确认选了 Only select repositories + Contents Read and write' : ('连不上账本：'+(e.message||'')));
+      renderSetup(e.auth ? '钥匙不对或权限不够：确认选了 Only select repositories + Contents Read and write' : ('连不上数据：'+(e.message||'')));
     }
   });
 }
@@ -784,6 +903,7 @@ document.addEventListener('click', e=>{
   if(fn) fn(el);
 });
 document.addEventListener('input', e=>{
+  if(e.target.id==='chatText'){ e.target.style.height='auto'; e.target.style.height=Math.min(e.target.scrollHeight,110)+'px'; return; }
   if(e.target.id!=='locSearch') return;
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll('#locList .item').forEach(it=>{
